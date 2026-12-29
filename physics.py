@@ -15,9 +15,11 @@ class Environment():
 
 
 	def update(self):
-		for p1 in self.particles:
+		for p1 in list(self.particles):
 			p1.stateUpdate()
 			self.bounce(p1)
+			if p1 not in self.particles:
+				continue
 			for p2 in self.particles:
 				if p1 != p2:
 					self.elasticCollision(p1, p2)
@@ -28,34 +30,36 @@ class Environment():
 		p.addAcceleration(self.GRAVITY)
 
 	def bounce(self, p):
+		i = 0
+		for x in p.X[0]:
+			if x > self.DIM[i]-p.radius:
+				# if the right wall is hit 
+				if self.side =="left" and i==0: 
+					if self.getProbability(p.name):
+						self.moveParticle(p,x)
+						break
+				
+				dist = p.radius-(self.DIM[i]-x)
+				pos_fix = np.zeros(np.size(p.X))
+				pos_fix[i] = -dist
+				p.addPosition(pos_fix)
+				tmp = np.zeros(np.size(p.V))
+				tmp[i] = -2*p.V[0][i]
+				p.addVelocity(tmp)
+			elif x < p.radius: 
+				if self.side =="right" and i==0: 
+					if self.getProbability(p.name):
+						self.moveParticle(p,x)
+						break
 
-		for p in self.particles:
-			i = 0
-			for x in p.X[0]:
-				if x > self.DIM[i]-p.radius:
-					# if the right wall is hit 
-					if self.side =="left" and i==0: 
-						if self.getProbability(p.name):
-							self.moveParticle(p,x)
-							break
-					
-					dist = p.radius-(self.DIM[i]-x)
-					p.addPosition(-dist)
-					tmp = np.zeros(np.size(p.V))
-					tmp[i] = -2*p.V[0][i]
-					p.addVelocity(tmp)
-				elif x < p.radius: 
-					if self.side =="right" and i==0: 
-						if self.getProbability(p.name):
-							self.moveParticle(p,x)
-							break
-
-					dist = p.radius-x
-					p.addPosition(dist)
-					tmp = np.zeros(np.size(p.X))
-					tmp[i] = -2*p.V[0][i]
-					p.addVelocity(tmp)
-				i += 1
+				dist = p.radius-x
+				pos_fix = np.zeros(np.size(p.X))
+				pos_fix[i] = dist
+				p.addPosition(pos_fix)
+				tmp = np.zeros(np.size(p.X))
+				tmp[i] = -2*p.V[0][i]
+				p.addVelocity(tmp)
+			i += 1
 
 	def elasticCollision(self, p1, p2):
 		dX = p1.X-p2.X
